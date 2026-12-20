@@ -1,0 +1,59 @@
+--- engine.cpp
++++ initial.cpp
+@@ -167,7 +167,7 @@
+ };
+ inline int limit(int T,int w){return (T*w+3)/4;}
+ template<bool log>
+-State run(Net& m,int T,int pol,int warm,Cost &c,State *path=nullptr){
++State run(Net& m,int T,int pol,int warm,Cost &c){
+     int n=m.n;
+     State x{},tmp{};
+     State *h=&x,*dst=&tmp;
+@@ -257,16 +257,13 @@
+         }
+         swap(h,dst);
+         if constexpr(log){
+-            if(path)path[t]=*h;
+             c.moves+=moves;c.joints+=moves>=2;
+             for(int i=0;i<n;i++)c.hash=5*c.hash+(*h)[i]+1;
+         }
+         if(t+1==T)break;
+         if(pol!=FULL&&pol!=FIXED&&moves==0){
+-            if constexpr(log)for(int q=t+1;q<T;q++){
+-                if(path)path[q]=*h;
++            if constexpr(log)for(int q=t+1;q<T;q++)
+                 for(int i=0;i<n;i++)c.hash=5*c.hash+(*h)[i]+1;
+-            }
+             break;
+         }
+         if(pol==FULL||pol==PASS||pol==FIXED||t+1<warm){
+@@ -340,14 +337,11 @@
+     Net net(p,u.lines);
+     auto label=solve(u.lines);
+     Cost ref;
+-    State path[N],other[N];
+-    State live=run<true>(net,T,FULL,1,ref,path);
++    State live=run<true>(net,T,FULL,1,ref);
+     for(auto [pol,w]:plans(T,n,true)){
+         if(!tune&&w!=1&&w!=config[n][T][pol])continue;
+         Cost c;
+-        bool safe=pol==CERT||pol==PAIR||pol==BROAD||pol==ALL;
+-        State h=pol==SYM?label:run<true>(net,T,pol,w,c,safe?other:nullptr);
+-        if(safe&&!equal(path,path+T,other))throw runtime_error("unequal states");
++        State h=pol==SYM?label:run<true>(net,T,pol,w,c);
+         if(!tune&&pol!=SYM){
+             Net fresh(p,u.lines);
+             Cost cc;
+@@ -419,7 +413,6 @@
+         }
+     }
+ }
+-#ifndef EVENTS
+ int main(int argc,char **argv){
+     ios::sync_with_stdio(false);
+     if(argc<4)return 2;
+@@ -447,4 +440,3 @@
+     }
+ }
+ 
+-#endif

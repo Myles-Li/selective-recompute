@@ -1,0 +1,10 @@
+__pycache__/
+*.pyc
+*.olean
+*.olean.*
+/records/
+/rerun/
+/independent/
+/training-copy/
+/rebuilt.pdf
+/initial.cpp

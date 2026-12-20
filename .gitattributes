@@ -1,0 +1,4 @@
+# Preserve archived byte digests even when core.autocrlf is enabled.
+* -text
+*.zip binary
+*.pdf binary
