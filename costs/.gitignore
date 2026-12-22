@@ -1,0 +1,12 @@
+__pycache__/
+*.olean
+*.olean.*
+*.ilean
+generated.hpp
+core.hpp
+simd.cpp
+ablation.cpp
+native-output/
+rebuilt/
+rebuilt.pdf
+/thresholds.csv

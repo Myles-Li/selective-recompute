@@ -1,5 +1,7 @@
 # Reuse and attribution
 
+The following terms describe the original study at the repository root. For the v1.1.0 cost supplement, see [costs/SCOPE.md](costs/SCOPE.md) and its [MIT notice](costs/LICENSE). The updated repository documentation follows the same division between software and prose.
+
 The work is titled *When can a recurrent model safely skip a step?* This is version 1.0 of the Selective Recompute artifact. Project-level attribution is used throughout. OpenAI Codex assisted with the research design, generated code and proofs, formalization, experiments, checks and writing. The problem and project direction came from the AI4Math research effort. The numbered references on page 8 credit the relevant prior work. No external author is presented as endorsing these results.
 
 ## Software

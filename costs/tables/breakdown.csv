@@ -1,0 +1,15 @@
+horizon,flags_wrong,stop_wrong,combined_wrong,cases
+all,0,0,0,7587
+all,0,1,0,4
+all,0,1,1,2181
+all,1,0,1,14585
+all,1,1,1,6747
+full,0,0,0,3675
+full,0,1,0,4
+full,0,1,1,2023
+full,1,0,1,5193
+full,1,1,1,4657
+short,0,0,0,3912
+short,0,1,1,158
+short,1,0,1,9392
+short,1,1,1,2090

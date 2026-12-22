@@ -1,0 +1,22 @@
+'Cross.shift' depends on axioms: [propext, Quot.sound]
+'Cross.difference' depends on axioms: [propext, Quot.sound]
+'Cross.crossing' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Cross.tied' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Cross.noGain' depends on axioms: [propext, Quot.sound]
+'Cross.liftVote' does not depend on any axioms
+'Cross.literal' does not depend on any axioms
+'Cross.direct' depends on axioms: [propext]
+'Cross.indirect' depends on axioms: [propext]
+'Cross.keyReplay' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Cross.currentKey' does not depend on any axioms
+'Cross.hit' does not depend on any axioms
+'Cross.sameWork' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Cross.key_eq' depends on axioms: [propext, Quot.sound]
+'Cross.projected' depends on axioms: [Quot.sound]
+'Cross.marked' depends on axioms: [propext, Quot.sound]
+'Cross.Plan.ready' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Cross.Plan.idle' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Cross.Plan.exactState' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Cross.Plan.lockstep' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Cross.outputOnly' does not depend on any axioms
+replaying Cross

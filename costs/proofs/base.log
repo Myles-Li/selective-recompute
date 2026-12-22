@@ -1,0 +1,30 @@
+'Watch.silent_iff' does not depend on any axioms
+'Watch.chain' does not depend on any axioms
+'Watch.transport' does not depend on any axioms
+'Watch.replay' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Watch.ordered' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Watch.ceilingVote' depends on axioms: [propext, Quot.sound]
+'Watch.leader' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Watch.one' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Watch.subLe' depends on axioms: [propext, Quot.sound]
+'Watch.thresh' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Watch.collision' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Watch.safety' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Watch.pad' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Watch.joint' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Watch.allVotes' depends on axioms: [propext, Quot.sound]
+'Watch.noVotes' depends on axioms: [propext, Quot.sound]
+'Watch.margin' depends on axioms: [propext, Quot.sound]
+'Watch.uniqueWin' depends on axioms: [propext, Quot.sound]
+'Watch.two' does not depend on any axioms
+'Watch.necessary' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Watch.fixed' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Watch.firstDefect' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Watch.zeroBase' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Watch.ratio' depends on axioms: [propext, Quot.sound]
+'Watch.Row.control' depends on axioms: [propext, Quot.sound]
+'Watch.Row.pinned' depends on axioms: [propext, Quot.sound]
+'Watch.Row.sufficient' depends on axioms: [propext, Quot.sound]
+'Watch.Row.necessaryPins' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Watch.Row.liveChange' depends on axioms: [propext]
+replaying Watch

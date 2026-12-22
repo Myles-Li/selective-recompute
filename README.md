@@ -2,15 +2,44 @@
 
 A line reads a register to find out which register to read next. A later correction can change both the answer and its source. A sleeping line that keeps listening to the old source can miss the correction.
 
-This repository tests a small learned program executor without supplied dependency edges. **Two watched sources suffice when both reads pass a local test. Otherwise the row keeps running.** In a 96-line test program, changing two earlier symbols together flips a result even though changing either one alone has no effect. At that step, holding the result through all possible joint changes requires monitoring at least four sources. Four also suffice. The controller still reproduces the entire reference trajectory by declining to sleep. Even with fewer row updates, it has no consistent speed advantage over a contiguous suffix update. When enough rounds are available, one ordered pass is faster.
+**Can skipping a line save time?** If the next line needs its answer, skipping it can be wrong. If the answer gets overwritten before anyone reads it, even a correct update can waste work. The [original study](note.pdf) asks which lines may safely sleep. The [v1.1.0 supplement](costs/supplement.pdf) measures what those decisions cost when a line also computes a vector.
+
+## When does skipping a row pay?
+
+We added real matrix operations to the same frozen program executor. A simple alternative updates every line after the first change. We gave it the same chance to reuse its previous results as the controller that watches individual sources.
+
+| CPU comparison | Settings won in both runs |
+|---|---:|
+| Watch sources vs update the suffix, 64-dimensional recurrent vectors | 42 of 54 |
+| Same comparison with both sides reusing the last result for each unchanged key | 9 of 54 |
+| Trace backward from the final outputs vs either cached method, five rounds, widths 16, 32 and 64 | 81 of 81 against each |
+
+The [cache proof](costs/Cross.lean) explains why the first advantage largely disappears. When a skipped row retains its entire input key and both schedules cache on that same key, they perform the costly projections at exactly the same rows and rounds. They can still spend different amounts of time finding those rows.
+
+For five rounds, we can first work out where each line reads, then compute just the vectors needed by the final answers. This works because only the symbols determine the addresses. At full depth, one ordered pass is a stronger control. The experiments use synthetic inputs on a single CPU thread. They establish neither GPU performance nor a speedup for language models.
+
+[Run the supplement](costs/README.md) · [Inspect paired results](costs/tables/summary.csv) · [See a missed change](costs/example.py) · [Download v1.1.0](https://github.com/Myles-Li/selective-recompute/releases/tag/v1.1.0)
+
+From a clone, run the following with Python 3.10 or newer. In the standalone supplement archive, start in the extracted folder and omit the first line.
+
+```sh
+cd costs
+python -B verify.py
+```
+
+This checks the supplement manifest, rebuilds ten tables from the stored measurements and replays selected failures. The [native and Lean instructions](costs/README.md) cover compilation, fresh experiments and proof checking.
+
+## Which lines may sleep?
+
+The original study tests a small learned program executor without supplied dependency edges. **Two watched sources suffice when both reads pass a local test. Otherwise the row keeps running.** In a 96-line test program, changing two earlier symbols together flips a result even though changing either one alone has no effect. At that step, holding the result through all possible joint changes requires monitoring at least four sources. Four also suffice. The controller still reproduces the entire reference trajectory by declining to sleep. Even with fewer row updates, it has no consistent speed advantage over a contiguous suffix update. When enough rounds are available, one ordered pass is faster.
 
 The note relates the experiment to existing certificates, watched literals, incremental computation and looped inference. The distinctive evidence is a trained-row counterexample with checked integer votes, paired interventions and measured costs for the same frozen operator. Our code does not train a general dependency predictor. The architecture supplies line boundaries, a name alphabet and a two-read option. Training supplies final symbols, either at every row or only on the last row. Data are synthetic.
 
 [Read the paper](note.pdf) · [Check the proofs](Watch.lean) · [Inspect the measurements](tables/quality.csv) · [Reproduce the experiment](EXPERIMENT.md)
 
-## Quick check
+## Quick check for the original study
 
-From this directory, with Python 3.10 or newer, run
+From the repository root, with Python 3.10 or newer, run
 
 ```sh
 python -B study.py check
@@ -74,5 +103,7 @@ Use the supplied inputs and model files for the native benchmark. For the develo
 Build the PDF with `python -B paper.py rebuilt.pdf` using ReportLab 4.4.9. The English source is in [paper.py](paper.py). For protocols, column definitions and caveats see [EXPERIMENT.md](EXPERIMENT.md).
 
 ## Attribution and licenses
+
+The [v1.1.0 supplement](costs/) is self-contained. Cite *When does skipping a row pay?*, Selective Recompute contributors, v1.1.0, and the [release](https://github.com/Myles-Li/selective-recompute/releases/tag/v1.1.0). Its original software and Lean sources use [MIT](costs/LICENSE). The note, prose, tables and original records where applicable use [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). See [supplement credits and exceptions](costs/SCOPE.md) for attribution, modifications and third-party terms.
 
 [Version 1.0](https://github.com/Myles-Li/selective-recompute/tree/v1.0.0). Original program and proof code and the code patch use the [MIT license](LICENSE). Original prose and tables, including the paper content in paper.py, use [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). Treat the synthetic data, model parameters and experimental records as CC BY 4.0 to the extent rights apply. Cite *When can a recurrent model safely skip a step?*, version 1.0, the artifact source or archive identifier, and the license. Indicate changes. Preserve the MIT notice with copies or substantial portions of software. See [SCOPE.md](SCOPE.md) for mixed files, exceptions and contributions. No license for external work is implied.
