@@ -2,9 +2,9 @@
 
 One line tells a program where the next line should look. A correction may move that address. Tracking two sources can save many row updates, yet the alternative can use exactly the same expensive matrix operations. This happens when **both schedules reuse the last result whenever the same conservative key recurs on the next wave**.
 
-This local supplement to [Selective Recompute v1.0.0](https://github.com/Myles-Li/selective-recompute/tree/v1.0.0) compares that cache with simpler scheduling and a final-output plan. The update includes a real float32 matrix product. In one workload it can be delayed. In another it supplies vectors to later steps. No delays or empty arithmetic loops are added. These are CPU experiments with synthetic data and frozen, learned four-symbol routing. Nothing here demonstrates more accurate inference or a general speedup for language models.
+This supplement to [Selective Recompute v1.0.0](https://github.com/Myles-Li/selective-recompute/tree/v1.0.0) compares that cache with simpler scheduling and a final-output plan. The update includes a real float32 matrix product. In one workload it can be delayed. In another it supplies vectors to later steps. No delays or empty arithmetic loops are added. These are CPU experiments with synthetic data and frozen, learned four-symbol routing. Nothing here demonstrates more accurate inference or a general speedup for language models.
 
-[Technical note](supplement.pdf) · [Paired results](tables/summary.csv) · [Failures](tables/breakdown.csv) · [Proof extensions](Cross.lean) · [Source and license scope](SCOPE.md)
+[Technical note](supplement.pdf) · [LaTeX](manuscript/paper.tex) · [Build instructions](manuscript/BUILD.md) · [Paired results](tables/summary.csv) · [Failures](tables/breakdown.csv) · [Proof extensions](Cross.lean) · [Source and license scope](SCOPE.md)
 
 ## Results in context
 
@@ -88,4 +88,4 @@ The marked-parent result assumes earlier parents, closure of the marked set and 
 
 ## Paper and attribution
 
-Rebuild the [paper](supplement.pdf) with `python -B paper.py rebuilt.pdf` using ReportLab 4.4.9. Its English source is [paper.py](paper.py). Cite *When does skipping a row pay?*, Selective Recompute contributors, version 1.1.0 and the artifact location or digest. Original software and Lean source use the [MIT notice](LICENSE). Prose and tables, including text embedded in paper.py, use [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/), as do original records to the extent rights apply. Indicate modifications and retain applicable notices. See [credits, scope and third-party exclusions](SCOPE.md).
+Rebuild the [paper](supplement.pdf) with `python -B paper.py rebuilt.pdf` using Python 3.11+ and Tectonic 0.17.0 from this directory. The wrapper checks the data behind the tables and chart before compiling. The [preprint edition](https://github.com/Myles-Li/selective-recompute/releases/tag/v1.1.1) retains the results, proofs and data from [v1.1.0](https://github.com/Myles-Li/selective-recompute/releases/tag/v1.1.0). Cite *When does skipping a row pay?*, Selective Recompute contributors, version 1.1.1 and the artifact location or digest. Original software and Lean source use the [MIT notice](LICENSE). Prose and tables, including the LaTeX manuscript content, use [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/), as do original records to the extent rights apply. Indicate modifications and retain applicable notices. See [credits, scope and third-party exclusions](SCOPE.md).

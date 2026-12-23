@@ -2,7 +2,9 @@
 
 A line reads a register to find out which register to read next. A later correction can change both the answer and its source. A sleeping line that keeps listening to the old source can miss the correction.
 
-**Can skipping a line save time?** If the next line needs its answer, skipping it can be wrong. If the answer gets overwritten before anyone reads it, even a correct update can waste work. The [original study](note.pdf) asks which lines may safely sleep. The [v1.1.0 supplement](costs/supplement.pdf) measures what those decisions cost when a line also computes a vector.
+**Can skipping a line save time?** If the next line needs its answer, skipping it can be wrong. If the answer gets overwritten before anyone reads it, even a correct update can waste work. The [original study](note.pdf) asks which lines may safely sleep. The [cost supplement](costs/supplement.pdf) measures what those decisions cost when a line also computes a vector.
+
+[Preprint edition v1.1.1](https://github.com/Myles-Li/selective-recompute/releases/tag/v1.1.1) includes editable LaTeX and data checks for [the study](manuscript/BUILD.md) and [the supplement](costs/manuscript/BUILD.md). The measurements and proofs are unchanged.
 
 ## When does skipping a row pay?
 
@@ -18,7 +20,7 @@ The [cache proof](costs/Cross.lean) explains why the first advantage largely dis
 
 For five rounds, we can first work out where each line reads, then compute just the vectors needed by the final answers. This works because only the symbols determine the addresses. At full depth, one ordered pass is a stronger control. The experiments use synthetic inputs on a single CPU thread. They establish neither GPU performance nor a speedup for language models.
 
-[Run the supplement](costs/README.md) · [Inspect paired results](costs/tables/summary.csv) · [See a missed change](costs/example.py) · [Download v1.1.0](https://github.com/Myles-Li/selective-recompute/releases/tag/v1.1.0)
+[Run the supplement](costs/README.md) · [Inspect paired results](costs/tables/summary.csv) · [See a missed change](costs/example.py) · [Original cost release v1.1.0](https://github.com/Myles-Li/selective-recompute/releases/tag/v1.1.0)
 
 From a clone, run the following with Python 3.10 or newer. In the standalone supplement archive, start in the extracted folder and omit the first line.
 
@@ -100,10 +102,14 @@ This regenerates raw inputs, replays the dense model in NumPy, reconstructs the 
 
 Use the supplied inputs and model files for the native benchmark. For the development-based split on the first page, run `python -B strata.py`. The subgroup was selected after seeing the results.
 
-Build the PDF with `python -B paper.py rebuilt.pdf` using ReportLab 4.4.9. The English source is in [paper.py](paper.py). For protocols, column definitions and caveats see [EXPERIMENT.md](EXPERIMENT.md).
+Build the PDF with `python -B paper.py rebuilt.pdf` using Python 3.11+ and Tectonic 0.17.0. For the supplement run `python -B costs/paper.py costs/rebuilt.pdf` from the repository root. Both commands verify the data behind the tables before compiling. See the [main LaTeX source](manuscript/paper.tex), [supplement LaTeX source](costs/manuscript/paper.tex) and [offline and PDF checks](manuscript/BUILD.md).
+
+For the original rendering scripts see [v1.1.0](https://github.com/Myles-Li/selective-recompute/tree/v1.1.0). For protocols, column definitions and caveats see [EXPERIMENT.md](EXPERIMENT.md).
 
 ## Attribution and licenses
 
-The [v1.1.0 supplement](costs/) is self-contained. Cite *When does skipping a row pay?*, Selective Recompute contributors, v1.1.0, and the [release](https://github.com/Myles-Li/selective-recompute/releases/tag/v1.1.0). Its original software and Lean sources use [MIT](costs/LICENSE). The note, prose, tables and original records where applicable use [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). See [supplement credits and exceptions](costs/SCOPE.md) for attribution, modifications and third-party terms.
+For the typeset edition, cite the relevant title below, Selective Recompute contributors, [v1.1.1](https://github.com/Myles-Li/selective-recompute/releases/tag/v1.1.1) and the applicable license.
 
-[Version 1.0](https://github.com/Myles-Li/selective-recompute/tree/v1.0.0). Original program and proof code and the code patch use the [MIT license](LICENSE). Original prose and tables, including the paper content in paper.py, use [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). Treat the synthetic data, model parameters and experimental records as CC BY 4.0 to the extent rights apply. Cite *When can a recurrent model safely skip a step?*, version 1.0, the artifact source or archive identifier, and the license. Indicate changes. Preserve the MIT notice with copies or substantial portions of software. See [SCOPE.md](SCOPE.md) for mixed files, exceptions and contributions. No license for external work is implied.
+The [cost supplement](costs/) is self-contained. Cite *When does skipping a row pay?*, Selective Recompute contributors, v1.1.0, and the [release](https://github.com/Myles-Li/selective-recompute/releases/tag/v1.1.0). Its original software and Lean sources use [MIT](costs/LICENSE). The note, prose, tables and original records where applicable use [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). See [supplement credits and exceptions](costs/SCOPE.md) for attribution, modifications and third-party terms.
+
+[Version 1.0](https://github.com/Myles-Li/selective-recompute/tree/v1.0.0). Original program and proof code and the code patch use the [MIT license](LICENSE). Original prose and tables, including the LaTeX manuscript content, use [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). Treat the synthetic data, model parameters and experimental records as CC BY 4.0 to the extent rights apply. Cite *When can a recurrent model safely skip a step?*, version 1.0, the artifact source or archive identifier, and the license. Indicate changes. Preserve the MIT notice with copies or substantial portions of software. See [SCOPE.md](SCOPE.md) for mixed files, exceptions and contributions. No license for external work is implied.

@@ -1,0 +1,333 @@
+\documentclass[twoside,11pt]{article}
+\usepackage[preprint]{jmlr2e}
+\usepackage{amsmath}
+\usepackage{booktabs}
+\usepackage{color}
+\hypersetup{pdftitle={When does skipping a row pay?},pdfauthor={}}
+\ShortHeadings{When Does Skipping a Row Pay?}{}
+\firstpageno{1}
+\input{values}
+\emergencystretch=1.5em
+\raggedbottom
+\begin{document}
+\title{When does skipping a row pay?}
+\author{}
+\maketitle
+\thispagestyle{plain}
+
+\begin{abstract}
+We added matrix work to a frozen four-symbol executor \citep{r1}. At width 64, watching at most two sources beat eagerly updating the entire suffix in 42 of 54 settings in both timing runs. Letting the suffix defer its matrix work until the end reduced that count to 0. When vectors entered later steps, watching beat a plain suffix in 42 settings. Giving both the same one-step cache reduced that count to 9. A local proof explains why both caches trigger exactly the same matrix calls, even when the schedules visit different rows.
+
+For five rounds and final outputs only, a backward pass over the requested dependencies beat cached polling in 81 of 81 settings in both runs. Planning ahead works because the symbols control all routing. The added features are synthetic. These tests establish a cost boundary for this executor, with no claim about the quality or speed of language models.
+\end{abstract}
+\begin{keywords}
+selective recomputation, recurrent inference, memoization, demand-driven evaluation, CPU benchmarks
+\end{keywords}
+
+\section{Introduction}\label{sec:1}
+
+A register tells a program where to look next. A correction can move that address. Should the system check which lines need to wake up, or just run everything after the first change?
+
+A suffix update revisits every line after the first change. A certificate inspects at most two change flags for a sleeping line. If those flags cannot guarantee correctness, the line stays active. The 54 settings combine nine checkpoints, three lengths and two stopping horizons.
+
+\subsection{An example with changing addresses}
+
+Consider \texttt{line43}, a trained checkpoint, on 96-line programs at five rounds and width 64. Every method must return all 96 final symbols and all 96 vectors. If an intermediate vector will be overwritten before anything reads it, even a perfectly correct update can be wasted.
+
+\begin{figure}[htbp]
+\centering
+\small
+\newcommand{\bars}[2]{\raisebox{-.55ex}{\vbox{\hbox{\rule{#1pt}{4pt}}\kern1pt\hbox{\color[gray]{.57}\rule{#2pt}{4pt}}}}}
+\begin{tabular}{@{}llrr@{}}
+\toprule
+Final-output panel & Median time per request & Run 1 & Run 2\\
+\midrule
+\ChartRows
+\bottomrule
+\end{tabular}
+\caption{Median microseconds per request for \texttt{line43} at width 64. Dark and light bars show runs 1 and 2. Each time includes text processing, routing, the vector calculation and output checksumming. This panel times all five controls together. Table~\ref{tab:Demand} reports all widths and lengths.}\label{fig:panel}
+\end{figure}
+
+\subsection{What to measure first}
+
+Count expensive operations after both methods have used the same information. Then ask which intermediate values a consumer actually needs. These two checks changed the decision here.
+
+\section{What the 67 ns estimate means}\label{sec:2}
+
+The original experiment \citep{r1} timed small integer decisions. Its generic certificate implementation and specialized flag polling have the same visit counts but different overheads. The historical price calculation concerns only the generic version. We asked how expensive one extra operation would have to be before doing fewer row updates paid for tracking their sources.
+
+\subsection{Reconstructing the matched comparison}
+
+Each cell fixes a checkpoint, length $n\in\{24,48,96\}$ and horizon $T\in\{5,n\}$. Nine checkpoints give 54 cells. A block runs programs 0 through 31 from each of three templates twice, for 192 requests. Counts from the 576-program quality test would describe a different population. We used the matching 96 programs, doubled the counts and kept the original block units.
+
+Within each block methods run in randomized order. The comparison includes scoring, table preparation, scheduling, row execution and the final checksum. We use the full request time. A second clock in the archive skips preparation and is excluded.
+
+The certificate controller won 22 of 378 individual pairs. Yet its median paired time difference was positive in every cell. The seven repetitions share the same inputs. We excluded the warm-up and kept the later, separately compiled timing panel out of this calculation.
+
+\begin{proposition}[A conditional price]\label{pr:1}
+Let $g$ be the median of the seven paired differences, each certificate time minus its corresponding suffix time. Let $d$ equal suffix updates minus certificate updates per block. If every update in both schedules adds exactly $c$ nanoseconds and nothing else changes, the new median gap is $g-cd$. The certificate wins exactly when $cd>g$.
+\end{proposition}
+
+\begin{proof}
+Subtract the two augmented times in each pair. Each original difference decreases by the same signed amount $c d$, preserving order and ties. For $d$ positive the crossing is $g/d$, with equality a tie. When $d$ is zero or negative and $g$ is positive, no nonnegative price suffices. \texttt{Cross.shift} through \texttt{Cross.noGain} check the integer arithmetic. Rational prices can be compared in common subunits.
+\end{proof}
+
+\begin{center}
+\begin{tabular}{@{}lrrrr@{}}
+\toprule
+Extra ns per update & 0 & 10 & 50 & 100\\
+\midrule
+\PriceRows
+\bottomrule
+\end{tabular}
+\end{center}
+
+\subsection{Which median?}
+
+In 49 cells $d$ was positive. Their middle threshold is $80{,}775 / 1{,}199 \approx 67.36864$ ns. Retaining five infinite thresholds gives 80.13977 ns for the entire panel. Neither value is a machine constant. The five nonpositive savings came from \texttt{last17} at all three long horizons and \texttt{line17} at the two longer lengths with $T=n$.
+
+For example, \texttt{flat31} at $n=T=24$ saved 2,398 updates in 192 requests and trailed by 161,550 ns per block. That cell supplies the finite median. We return to the same cell in Table~\ref{tab:Flat}.
+
+The paired measurements are in \texttt{archive.csv} and \texttt{tables/thresholds.csv}. A price is hypothetical here. Width, implementation, output requirements and memory placement are empirical interventions on later pages.
+
+\section{A vector can change silently}\label{sec:3}
+
+The original model encodes shuffled pairs of characters into keys, a query and a choice of literal, direct read or indirect read. One wave updates all rows from the preceding wave. Each read returns the winner of an integer-weighted vote over earlier symbols. A second read uses the first winner as its address. Ties go to the smallest label. The first maximum score before rounding determines $p$. Its weight need not control the vote.
+
+\subsection{Two workloads with the same symbol trajectory}
+
+Every initial symbol is $a$, and every initial vector is zero. Each row $i$ produces symbol $z$ by the old rule and a vector of width $w$. $E[i,z]$ is a fixed embedding. The matrix $M$ is shared. The activation replaces negative coordinates with zero. Vectors have no path back to the symbol rule.
+
+\[
+\begin{aligned}
+\text{Readout}\quad &\operatorname{ReLU}(E[i,z]\,M),\\
+\text{Carry}\quad &\operatorname{ReLU}\big((E[i,z]+v[p])\,M\big).
+\end{aligned}
+\]
+
+Carry uses $p$ from the last executed head. A literal adds zero. A weak vote still uses its largest-weight position for the vector, but the row must run again. In Readout we either compute the vector on every active update or delay it until all symbols are final. Both versions return identical final arrays. The deferred version is unavailable if intermediate vectors must be emitted.
+
+The synthetic, untrained matrix entries are integers from $-15$ to $15$ divided by $16w$. Embeddings use integers from $-255$ to $255$ divided by 256. We use the C++ MT19937 stream seeded with $731+w$ and reduce words modulo 31 and 511 respectively. Arithmetic is float32 in input order without contraction. These transformations perform actual output work. No accuracy benefit is assumed.
+
+\subsection{A missed change in the second round}
+
+In \texttt{line43}, length 24, template 0, program 0, row 5 reads rows 1 and 4 at the first update, using zero-based indices. Both symbols remain $a$. Row 4 acquires a vector. With scalar-only notification row 5 sleeps, leaving its first coordinate at 0.085449 instead of 0.079560. The final vector still differs at round five. The standalone example reconstructs this from text and weights.
+
+\begin{table}[htbp]
+\centering
+\small
+\begin{tabular}{@{}lrr@{}}
+\toprule
+Ablation & Any bad wave & Wrong final vector \\
+\midrule
+\FailureRows
+\bottomrule
+\end{tabular}
+\caption{Failures at width 16, all 31,104 evaluations.}\label{tab:Failure}
+\end{table}
+
+All four schedules preserved the symbols. The two defects interact. Among 4,978 cases that recovered despite a bad wave, four cases on the same program failed under the stop-only ablation and recovered the final value when both defects were present. Checking only the final result misses earlier errors.
+
+\section{When two schedules do the same work}\label{sec:4}
+
+A scheduled row can be cheap to inspect and expensive to project. Separate these decisions by recording a key. It contains the new symbol $z$, the index $p$ and the entire input state at $p$. A literal uses $z$ and an empty source. The source symbol is retained even though the projection only reads its vector. This conservative choice makes the cache test executable with one change flag per source.
+
+\begin{proposition}[Equal sets of projection calls]\label{pr:2}
+Consider deterministic updates in synchronous rounds, with fixed per-row parameters and one key function per row. Each new state is a function of its key. Two schedules start from the same state. Each visits every row first. On a visit it produces the prescribed state and may install a set of sources whose values determine its entire key against arbitrary joint changes elsewhere.
+
+A skipped row must have a valid set from the preceding wave. It retains its output and source set, and no source in that set changed during that wave. Any new set is already listening for changes made in its installation wave. Both schedules project on the first wave and thereafter exactly on visits with a key different from the preceding wave's key.
+
+Both schedules produce the dense trajectory and project at the same rows and waves.
+\end{proposition}
+
+\begin{proof}
+Agreement with the preceding input on the installed set preserves its key. It also preserves the certificate, since every input agreeing on that set agrees with the original input there. Induction across skipped waves therefore preserves the prescribed output. Induction over the full state gives equality to the dense run. On this common trajectory a changed key forces a visit in either schedule. An unchanged key costs no projection even on a visit. This proves the claim.
+\end{proof}
+
+\subsection{Why the two implementations qualify}
+
+A suffix skips only rows whose earlier inputs did not change. In polling, a strict majority weight fixes each vote at that source's symbol. Keeping the first source stable fixes the address. Keeping the last source stable also fixes the vector. Failed certificates force a visit. A cache hit tests equal $z$, equal $p$ and an unchanged full state at $p$. If the whole state is stable, additional rounds have no key changes. If only the last row changes, strict causality gives the same conclusion.
+
+The result counts logical per-row projections. Vectorized implementations can group them differently. Visits, scanning, branch prediction and packing can still cost different amounts. Equality of outputs alone is insufficient. Even a constant function can receive different keys.
+
+For a concrete instance, \texttt{line43} at length 96 and five rounds requires 86,840 suffix visits versus 65,842 polling visits in a 192-request block at width 64. Both caches reduce that to exactly 63,396 projections. The observation matches the theorem even though many updates leave the symbol alone.
+
+\texttt{Cross.Plan.lockstep} proves the trajectory and pointwise statement. \texttt{Cross.key\_eq} checks the cache test. \texttt{Cross.indirect} checks address selection. \texttt{Cross.projected} handles symbol preservation. These results assume the stated mathematical rules. The implementations are tested separately.
+
+\section{A wider row need not cost more}\label{sec:5}
+
+Readout preserves the original visit counts and adds a matrix-vector product. Width zero removes the product. Even at zero, some results differ from the historical clocks. The new build has different surrounding code and permits AVX2. The runs also took place at different times.
+
+\begin{table}[htbp]
+\centering
+\small
+\begin{tabular}{@{}rrrrrrr@{}}
+\toprule
+Width & Run 1 & Run 2 & Both & Both $1.05\times$ & Ratio 1 & Ratio 2 \\
+\midrule
+\EmitRows
+\bottomrule
+\end{tabular}
+\caption{Certificate versus eager suffix across 54 cells.}\label{tab:Emit}
+\end{table}
+
+Each win uses a strictly negative median of paired certificate minus suffix times. Ratios are suffix time divided by certificate time, paired within a block, then summarized by medians within and across cells. Both $1.05\times$ requires a ratio of at least 1.05 in each run.
+
+Only 18 of the 42 repeated wins at width 64 were repeated losses at zero. The five cells with nonpositive historical savings lost in both runs at every tested width.
+
+\begin{table}[htbp]
+\centering
+\small
+\begin{tabular}{@{}rrrrr@{}}
+\toprule
+Width & Cert, $\mu$s & Suffix, $\mu$s & Ratio 1 & Ratio 2 \\
+\midrule
+\FlatRows
+\bottomrule
+\end{tabular}
+\caption{The historical median cell, \texttt{flat31} at $n=T=24$.}\label{tab:Flat}
+\end{table}
+
+\begin{samepage}
+Times in Table~\ref{tab:Flat} are run 1 medians in microseconds per request. On this one cell the certificate loses at widths 0 and 8, wins at 16, loses at 32 and wins at 64 in both runs. At 64, deferred suffix takes only 21.03 us and the ordered pass 16.59 us in run 1. Comparing only the two eager alternatives would give poor advice.
+\par\end{samepage}
+
+\subsection{Calibrating the price model}
+
+For each cell, divide the median time of eager suffix minus deferred suffix by the extra projections beyond one per row. This apparent price includes implementation effects. It uses no certificate time at the new width. Across cells, run 1 medians are 47, 125, 70 and 243 ns in increasing width order.
+
+Applying each cell's price in run 1 to its historical gap predicts 24, 36, 25 and 41 wins. It misses 8, 3, 9 and 1 cell decisions respectively. Substitution of the fresh zero-width gaps still misses 7, 3, 9 and 2. This is an in-sample sensitivity check with shared suffix clocks. The price is not a prospective latency forecast.
+
+\section{Which intermediate vectors matter?}\label{sec:6}
+
+Carry feeds the vector into later rows. Deferring every projection to one final pass is no longer valid at five rounds. The suffix starts at the row after the earliest change. Polling checks two saved positions per row, using sentinels for literal and uncertified cases. Both read the previous state. Both can also reuse the last projection when the entire key agrees.
+
+\begin{table}[htbp]
+\centering
+\small
+\begin{tabular}{@{}lrrrrr@{}}
+\toprule
+Polling vs suffix & Run 1 & Run 2 & Both & Ratio 1 & Ratio 2 \\
+\midrule
+\CarryRows
+\bottomrule
+\end{tabular}
+\caption{Carry, both horizons, 54 cells per width.}\label{tab:Carry}
+\end{table}
+
+At width 64, pooling one block from each cell gives 3,544,384 visits for suffix and 2,906,840 for polling. With caching both perform 2,257,886 projections. The same count equality holds per program in all 25,920 timed-input comparisons across widths and layout variants, including repeated configurations. The remaining time difference pays for control flow and data movement.
+
+\subsection{Following final outputs backward}
+
+An extra control first runs five scalar rounds, recording a recipe for each row's vector. A recipe stores the row, its label and a parent recipe from an earlier round, or the zero input. An identical consecutive recipe reuses its identifier. Mark all final recipes and their ancestors, then evaluate only the marked recipes in forward order. The same operation and embedding are applied to the same parent by induction on recipe order. \texttt{Cross.marked} formalizes this last argument given closure under parents.
+
+The control requires no intermediate outputs. Its five-round implementation reserves up to 481 vector slots, including zero. At width 64 it makes 405,862 projections across 27 blocks versus 955,284 for either one-step cache. All 7,776 program, model and width combinations on the timing subset use fewer projections with demand.
+
+\begin{table}[htbp]
+\centering
+\small
+\begin{tabular}{@{}rrrrrrr@{}}
+\toprule
+Width & vs poll & Ratio 1 & Ratio 2 & vs suffix & Ratio 1 & Ratio 2 \\
+\midrule
+\DemandRows
+\bottomrule
+\end{tabular}
+\caption{Demand against both caches, five rounds.}\label{tab:Demand}
+\end{table}
+
+Wins must repeat. Ratios are control time divided by demand time. The separately built five-round panel remeasures the controls in the same blocks. At $T=n$, the one-pass ordered control wins all 81 Carry comparisons against cached polling in both runs. Strict causality gives the final result in one pass \citep{r1}.
+
+\section{Width, working set and timing noise}\label{sec:7}
+
+The case for skipping changes with code generation. In the timed readout functions of the first executable, disassembly showed scalar float multiplies at width 16 and packed multiplies at 32. A separate build explicitly groups eight outputs per AVX2 vector at both widths. The input summation order is unchanged. This rebuild can affect more than instruction selection.
+
+\begin{table}[htbp]
+\centering
+\small
+\begin{tabular}{@{}rrrrr@{}}
+\toprule
+Width & Default wins & AVX2 wins & Suffix ratio 1 & Suffix ratio 2 \\
+\midrule
+\SimdRows
+\bottomrule
+\end{tabular}
+\caption{Eager readout, explicit AVX2 and default code.}\label{tab:Simd}
+\end{table}
+
+Wins compare certificate with suffix, requiring both runs out of 54 cells. Suffix ratios divide default time by explicit AVX2 time using medians from separate blocks. The default build also permits AVX2.
+
+\begin{table}[htbp]
+\centering
+\small
+\begin{tabular}{@{}lrrrr@{}}
+\toprule
+Variant and schedule & Plain 1 & Plain 2 & Cached 1 & Cached 2 \\
+\midrule
+\LayoutRows
+\bottomrule
+\end{tabular}
+\caption{Carry at width 64, layout diagnostics.}\label{tab:Layout}
+\end{table}
+
+Each ratio divides the original Carry median by the new median in a different block, summarized over 54 cells. A ratio above one favors the new layout. Replicas replace one 16 KiB matrix by 96 identical copies, indexed by row, for a 1.5 MiB allocation. Packing groups up to four active projections within a wave, handles leftovers singly and preserves the order of each dot product. Ordered execution stays scalar across rows.
+
+At width 16, the explicit AVX2 build has a faster median suffix and repeated certificate wins fall from 39 to 26. Both Carry variants have ratios below one throughout Table~\ref{tab:Layout}. Within each variant cached polling beats cached suffix in 10 of 54 cells in both runs. Neither variant has a cell where this advantage reaches $1.05\times$ twice.
+
+The variants change the access pattern and opportunities for reuse. We did not measure DRAM traffic, isolate bandwidth or batch independent requests. The whole bank may fit in cache. The layout ratios are descriptive, without the within-block pairing used for controller comparisons.
+
+\subsection{Timing safeguards}
+
+One thread ran on virtual CPU 4 in Linux under WSL2. The host coordinated timing with other heavy tests but did not isolate other users, cooling or frequency. Dropping pairs where either process CPU time was below 90\% of elapsed time leaves 54 cells with at least four pairs in each run for cached Carry at width 64. Polling wins both filtered medians in 8. All headline results retain every block.
+
+\section{What the comparison establishes}\label{sec:8}
+
+\subsection{Relationship to existing work}
+
+The original executor and integer certificates come from \citet{r1}. Self-adjusting computation already connects memoization with change propagation \citep{r2}. Build systems distinguish scheduling from rebuilding \citep{r3}. Demand-driven recomputation \citep{r4} and output-based dataflow pruning \citep{r5} motivate the backward control. Our equal-call statement is an elementary consequence of requiring both schedules to preserve a whole key. It does not assert minimal work for every valid algorithm.
+
+Delta networks \citep{r6} suppress recurrent activation updates. InkStream \citep{r7} narrows work on evolving graphs. Incrementally computable networks \citep{r8} change connectivity to maintain results after input edits. FlashLoop \citep{r9} and LoopDAS \citep{r10} study sparse work across loops. Cavs \citep{r11} batches dynamic neural graphs. We isolate a different comparison within one fixed computation, with directly checked intermediate states and a benchmark that lets the suffix exploit the same cache.
+
+\subsection{Limits and reproducibility}
+
+We use synthetic programs, frozen learned symbolic routing, four labels and a deterministic untrained feature transform. The measured outcome is agreement with full evaluation. Some reference predictions are wrong. The two runs use identical inputs and byte-identical executables rebuilt with the same compiler. Timings share hardware and data. They cannot establish general speedups, improved task accuracy or performance on a GPU.
+
+The host used an Intel Core i9-13900HX, GCC 13.3.0 and float contraction disabled. The README specifies reproduction and audit scope. All schedules pay for encoding, voting, branch preparation, notification and output checksumming as applicable. No timing includes disk reads, compilation, process startup, model training or loading fixed parameters. The reference recomputes votes and vector coordinates independently of the scheduling loops but shares the original encoding. Separate Python tests rebuild selected examples from text and parameters. OpenAI Codex assisted with research design, code, experiments, formalization, checks and writing. The question originated in the AI4Math project.
+
+\begin{thebibliography}{99}
+
+\bibitem[Selective Recompute(2026)]{r1}
+Selective Recompute. \href{https://github.com/Myles-Li/selective-recompute/tree/v1.0.0}{When can a recurrent model safely skip a step? v1.0.0.} 2026.
+
+\bibitem[Acar et~al.(2011)]{r2}
+Acar, Blume and Donham. \href{https://arxiv.org/abs/1106.0478}{A consistent semantics of self-adjusting computation.} 2011.
+
+\bibitem[Mokhov et~al.(2018)]{r3}
+Mokhov, Mitchell and Peyton Jones. \href{https://www.microsoft.com/en-us/research/wp-content/uploads/2018/03/build-systems-a-la-carte.pdf}{Build systems a la carte, Definition 2.1.} 2018.
+
+\bibitem[Hammer et~al.(2014)]{r4}
+Hammer et al. \href{https://matthewhammer.org/adapton/adapton-pldi2014.pdf}{Adapton. Composable, demand-driven incremental computation.} 2014.
+
+\bibitem[Abadi et~al.(2016)]{r5}
+Abadi et al. \href{https://arxiv.org/abs/1605.08695}{TensorFlow. A system for large-scale machine learning.} 2016.
+
+\bibitem[Neil et~al.(2017)]{r6}
+Neil et al. \href{https://proceedings.mlr.press/v70/neil17a.html}{Delta networks for optimized recurrent network computation.} 2017.
+
+\bibitem[Wu et~al.(2023)]{r7}
+Wu, Li and Mitra. \href{https://arxiv.org/abs/2309.11071}{InkStream. Incremental GNN inference on streaming graphs.} 2023.
+
+\bibitem[Sharir and Anandkumar(2023)]{r8}
+Sharir and Anandkumar. \href{https://arxiv.org/abs/2307.14988}{Incrementally-computable neural networks.} 2023.
+
+\bibitem[Yang and Liu(2026)]{r9}
+Yang and Liu. \href{https://arxiv.org/abs/2609.29812v2}{FlashLoop, v2. Lazy updates in looped transformers.} 2026.
+
+\bibitem[Ding et~al.(2026)]{r10}
+Ding et al. \href{https://arxiv.org/abs/2612.15005}{LoopDAS. Delta-guided activation sparsity in looped language models.} 2026.
+
+\bibitem[Zhang et~al.(2017)]{r11}
+Zhang et al. \href{https://arxiv.org/abs/1712.04048}{Cavs. A vertex-centric programming interface for dynamic neural networks.} 2017.
+\end{thebibliography}
+
+\end{document}
